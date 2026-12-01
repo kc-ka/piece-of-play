@@ -987,8 +987,8 @@ mark.todo{background:var(--accent);color:var(--ink);padding:0 .15em}
 .zachem-h{margin:0 0 .7em;font:clamp(22px,2.2vw,28px)/1.2 var(--ui);color:var(--ink);hyphens:none}
 
 /* растяжение заголовков у краёв экрана (v70.js, раздел 3) */
-.tyanetsya{will-change:scale,translate}
-.bez-linzy .tyanetsya{scale:none!important;translate:none!important}
+.tyanetsya{will-change:transform}
+.bez-linzy .tyanetsya{transform:none!important}
 
 /* ═══ «хочу» в шапке на телефоне ═══════════════════════════
    На большом экране «хочу» стоит справа сбоку, как раньше (pop.css,
@@ -5042,8 +5042,7 @@ window.POP_BOSCH = {
         p = 0; t0 = 0; идёт = false;
         размер();
         загрузить(function () {
-          слово.style.backgroundImage = 'url("' + (основа.currentSrc || основа.src) + '")';
-          слово.classList.add('tex');
+          /* буквы ВИДЕТЬ без картины внутри: слово просто темнеет, как остальные */
           if (тихо.matches) { p = 1; нарисовать(); return; }
           идёт = true;
           if (!rid) rid = requestAnimationFrame(ход);
@@ -5357,7 +5356,7 @@ $('slice-save').onclick=()=>{const a=document.createElement('a');a.download='pie
      только тянутся — внизу вниз, вверху вверх, к краю экрана.
      Места заголовков на странице меряются заранее (без растяжения),
      а при прокрутке считается только арифметика — так плавнее.
-     Меняются свойства scale и translate, раскладка страницы прежняя. */
+     Меняется только transform, раскладка страницы прежняя. */
   var линза = (function () {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return { перемерить: function () {} };
     var МАКС = 4, ЗОНА = 0.25, РАЗГОН = 0.1;   /* доли высоты экрана */
@@ -5408,19 +5407,20 @@ $('slice-save').onclick=()=>{const a=document.createElement('a');a.download='pie
         if (м.слово && вкладка && вкладка.open) {
           /* слово раскрытой вкладки — это заголовок того, что читают:
              оно не тянется и не уезжает за край */
-          h.style.translate = ''; h.style.scale = ''; return;
+          h.style.transform = ''; return;
         }
         if (м.слово) {
           var Y1 = линзой(y1, H, сверху), Y2 = линзой(y2, H, сверху);
           var k = (Y2 - Y1) / м.выс, ty = Y1 - y1;
-          if (Math.abs(ty) < 0.05 && Math.abs(k - 1) < 0.001) { h.style.translate = ''; h.style.scale = ''; return; }
+          if (Math.abs(ty) < 0.05 && Math.abs(k - 1) < 0.001) { h.style.transform = ''; return; }
           h.style.transformOrigin = '50% 0';
-          h.style.translate = '0 ' + ty.toFixed(2) + 'px';
-          h.style.scale = '1 ' + k.toFixed(4);
+          /* transform, а не свойства scale/translate: их не знают
+             телефоны с iOS старше 14.5 */
+          h.style.transform = 'translate3d(0,' + ty.toFixed(2) + 'px,0) scaleY(' + k.toFixed(4) + ')';
         } else {
           var c = y1 + м.выс / 2, k2 = сила(c, H, сверху);
           h.style.transformOrigin = c > H / 2 ? '50% 0' : '50% 100%';
-          h.style.scale = k2 > 1.0005 ? '1 ' + k2.toFixed(4) : '';
+          h.style.transform = k2 > 1.0005 ? 'scaleY(' + k2.toFixed(4) + ')' : '';
           /* вытянутый заголовок раздела не должен перехватывать нажатия
              на то, что под ним (слова, кнопки) */
           h.style.pointerEvents = k2 > 1.02 ? 'none' : '';
